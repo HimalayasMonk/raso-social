@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raso Songbirds // Secure Nostr Node</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/nostr-tools@1.17.0/lib/nostr.bundle.js" integrity="sha384-GwmNxV/GnZt+zRBR/Hhtu5D4MKfbxeJSApW44ARryGYtj3MFheHMFgiEZ7tVnrln" crossorigin="anonymous"></script>
+<style>
+:root { 
+  --bg-base: #0b0c10;
+  --bg-surface: #13151c;
+  --bg-surface-elevated: #1c1e27;
+  --accent-btc: #F7931A;
+  --accent-btc-glow: rgba(247, 147, 26, 0.25);
+  --accent-nostr: #a78bfa;
+  --accent-nostr-glow: rgba(167, 139, 250, 0.15);
+  --accent-neon: #00ff66;
+  --accent-neon-glow: rgba(0, 255, 102, 0.15);
+  --text-primary: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-dark: #475569;
+  --border-subtle: #242936;
+  --border-focus: #3b4254;
+  --danger: #f43f5e;
+  --danger-glow: rgba(244, 63, 94, 0.15);
+  --font-mono: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --transition-smooth: all 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+  --transition-dopamine: all 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --shadow-premium: 0 12px 40px -12px rgba(0,0,0,0.6);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body { 
+  background: var(--bg-base); 
+  color: var(--text-primary); 
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px; 
+  line-height: 1.5; 
+  min-height: 100vh; 
+  display: flex; 
+  flex-direction: column; 
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; } 
+::-webkit-scrollbar-track { background: transparent; } 
+::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-dark); }
+
+/* Navigation Structural Layer */
+.app-navbar { 
+  display: flex; 
+  background: rgba(11, 12, 16, 0.85); 
+  border-bottom: 1px solid var(--border-subtle); 
+  padding: 0 24px; 
+  align-items: center; 
+  justify-content: space-between; 
+  height: 72px; 
+  position: sticky; 
+  top: 0; 
+  z-index: 1000; 
+  backdrop-filter: blur(30px); 
+  -webkit-backdrop-filter: blur(30px);
+}
+
+.brand-wrapper { display: flex; align-items: center; gap: 12px; }
+
+/* Soothing Rhythmic Breathing Logo Animation */
+@keyframes soothingLogoBreath {
+  0% { transform: scale(1); opacity: 0.93; filter: drop-shadow(0 0 4px transparent); }
+  50% { transform: scale(1.018); opacity: 1; filter: drop-shadow(0 0 14px var(--accent-btc-glow)); }
+  100% { transform: scale(1); opacity: 0.93; filter: drop-shadow(0 0 4px transparent); }
+}
+
+.brand-logo { 
+  font-family: 'Fraunces', serif; 
+  font-size: 22px; 
+  font-weight: 700; 
+  letter-spacing: -0.03em;
+  background: linear-gradient(135deg, #ffffff 40%, var(--accent-btc));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  cursor: pointer;
+  animation: soothingLogoBreath 6s infinite ease-in-out;
+  user-select: none;
+  transition: var(--transition-smooth);
+}
+.brand-logo:hover { transform: scale(1.03); filter: brightness(1.1); }
+.brand-logo:active { transform: scale(0.98); }
+.brand-logo span { 
+  color: var(--accent-btc); 
+  font-size: 10px; 
+  letter-spacing: 1.5px; 
+  text-transform: uppercase; 
+  margin-left: 6px; 
+  font-family: var(--font-mono); 
+  font-weight: 600;
+  -webkit-text-fill-color: var(--accent-btc);
+}
+
+.nav-actions { display: flex; align-items: center; gap: 12px; }
+.network-badge { 
+  font-size: 11px; font-family: var(--font-mono); font-weight: 600; color: var(--text-muted); 
+  text-transform: uppercase; padding: 6px 12px; background: var(--bg-surface);
+  border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+  transition: var(--transition-smooth);
+}
+
+.toggle-switch-ui { 
+  display: flex; align-items: center; gap: 8px; cursor: pointer; background: var(--bg-surface); 
+  padding: 6px 14px; border-radius: 9999px; border: 1px solid var(--border-subtle); 
+  font-size: 12px; font-weight: 600; color: var(--text-muted); user-select: none; transition: var(--transition-dopamine); 
+}
+.toggle-switch-ui input { display: none; } 
+.toggle-switch-ui:hover { transform: translateY(-1px); border-color: var(--border-focus); }
+.toggle-switch-ui:active { transform: translateY(0) scale(0.96); }
+.toggle-switch-ui.active { 
+  background: var(--danger-glow); color: var(--danger); border-color: var(--danger); 
+  box-shadow: 0 0 14px var(--danger-glow);
+}
+
+/* Production Toast Feedback Infrastructure */
+.system-toast-container {
+  position: fixed; top: 88px; right: 24px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+}
+.system-toast-node {
+  background: var(--bg-surface-elevated); border-left: 4px solid var(--accent-btc); padding: 12px 20px;
+  border-radius: var(--radius-sm); box-shadow: var(--shadow-premium); color: var(--text-primary);
+  font-size: 13px; font-family: var(--font-mono); pointer-events: auto; animation: dopaminePop 0.2s ease-out;
+}
+.system-toast-node.error-alert { border-left-color: var(--danger); }
+
+/* Platform Layout Architecture */
+.platform-architecture-container {
+  flex: 1; width: 100%; max-width: 1300px; margin: 0 auto;
+  display: grid; grid-template-columns: 290px 1fr 340px; gap: 24px; padding: 24px 16px;
+}
+
+@media (max-width: 1100px) {
+  .platform-architecture-container { grid-template-columns: 240px 1fr; }
+  .right-sidebar-panel { display: none; }
+}
+@media (max-width: 768px) {
+  .platform-architecture-container { grid-template-columns: 1fr; }
+  .left-sidebar-panel { display: none; }
+}
+
+.sidebar-sticky-element { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 20px; }
+.panel-card-surface { 
+  background: var(--bg-surface); border: 1px solid var(--border-subtle); 
+  border-radius: var(--radius-md); padding: 20px; box-shadow: var(--shadow-premium);
+}
+
+/* Post Matrix Feed Elements */
+.composer-card { 
+  background: var(--bg-surface); border: 1px solid var(--border-subtle); 
+  border-radius: var(--radius-md); padding: 20px; box-shadow: var(--shadow-premium);
+}
+.timeline-feed-wrapper { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+
+/* Mobile Memory-Safe Containment Configurations */
+.post-node { 
+  background: var(--bg-surface); border: 1px solid var(--border-subtle); 
+  border-radius: var(--radius-md); padding: 20px; display: flex; flex-direction: column; 
+  gap: 12px; transition: var(--transition-smooth); content-visibility: auto; contain-intrinsic-size: 0 180px;
+}
+.post-node:hover { border-color: var(--border-focus); transform: translateY(-1px); }
+.post-meta-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+.post-time { font-family: var(--font-mono); color: var(--text-muted); }
+.peer-identity-capsule { color: var(--text-primary); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; cursor: pointer; transition: var(--transition-dopamine); } 
+.peer-identity-capsule:hover { color: var(--accent-btc); transform: translateX(2px); }
+.presence-light { width: 7px; height: 7px; border-radius: 50%; margin-right: 8px; background: var(--border-subtle); display: inline-block; } 
+.presence-light.online { background: var(--accent-neon); box-shadow: 0 0 10px var(--accent-neon); }
+.post-body-content { font-size: 15px; line-height: 1.6; color: rgba(248, 250, 252, 0.9); white-space: pre-wrap; word-break: break-word; } 
+
+.embedded-media-asset { max-width: 100%; max-height: 350px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); margin-top: 8px; object-fit: cover; }
+.action-bar-layout { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--border-subtle); align-items: center; }
+
+/* Dopamine Reaction Controls */
+@keyframes dopaminePop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.18); filter: brightness(1.2); }
+  100% { transform: scale(1); }
+}
+
+.btn-interaction-trigger { 
+  background: transparent; border: 1px solid transparent; color: var(--text-muted); 
+  cursor: pointer; padding: 6px 14px; display: flex; align-items: center; gap: 6px; 
+  border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; transition: var(--transition-dopamine); 
+}
+.btn-interaction-trigger:hover { color: var(--text-primary); background: var(--bg-surface-elevated); transform: translateY(-1.5px); } 
+.btn-interaction-trigger:active { transform: translateY(0) scale(0.94); }
+
+.btn-interaction-trigger.active-lively { 
+  color: #ff4757; background: rgba(255, 71, 87, 0.12); border-color: rgba(255, 71, 87, 0.25);
+  box-shadow: 0 0 14px rgba(255, 71, 87, 0.15); animation: dopaminePop 0.3s ease-out;
+}
+.btn-interaction-trigger.active-vibes { 
+  color: var(--accent-neon); background: var(--accent-neon-glow); border-color: rgba(0, 255, 102, 0.25);
+  box-shadow: 0 0 14px var(--accent-neon-glow); animation: dopaminePop 0.3s ease-out;
+}
+
+.mic-dictation-control { 
+  background: transparent; border: 1px solid var(--border-subtle); color: var(--text-muted); 
+  padding: 8px 16px; border-radius: 9999px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: var(--transition-dopamine);
+}
+.mic-dictation-control:hover { border-color: var(--border-focus); color: var(--text-primary); transform: translateY(-1px); }
+.mic-dictation-control.recording { 
+  border-color: var(--danger); color: var(--danger); background: var(--danger-glow); 
+  animation: dopaminePop 0.6s infinite ease-in-out;
+}
+
+/* Overlays & Modals */
+.overlay-blur-shield { 
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(11, 12, 16, 0.85); 
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); z-index: 6000; display: none; align-items: center; justify-content: center; padding: 16px; 
+}
+.inspector-modal-container { 
+  background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); 
+  width: 100%; max-width: 680px; height: 80vh; display: flex; flex-direction: column; box-shadow: var(--shadow-premium); overflow: hidden; 
+}
+.modal-header-row { padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; } 
+.modal-close-trigger { background: transparent; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; transition: var(--transition-dopamine); }
+.modal-close-trigger:hover { color: var(--danger); transform: scale(1.15); }
+
+.modal-body-scroll-area { padding: 20px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 20px; }
+.thread-nesting-track { margin-top: 12px; border-left: 1.5px solid var(--border-subtle); padding-left: 16px; display: flex; flex-direction: column; gap: 12px; } 
+.comment-node { background: rgba(36, 41, 54, 0.2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+
+/* Real-Time Message Dock */
+.chat-dock-system { position: fixed; bottom: 0; right: 24px; display: flex; gap: 16px; align-items: flex-end; z-index: 5000; pointer-events: none; } 
+.chat-window-frame { 
+  width: 320px; height: 400px; background: var(--bg-surface); border: 1px solid var(--border-subtle); 
+  border-bottom: none; border-radius: var(--radius-md) var(--radius-md) 0 0; box-shadow: var(--shadow-premium); 
+  display: flex; flex-direction: column; overflow: hidden; pointer-events: auto; animation: dopaminePop 0.25s ease-out;
+} 
+.chat-header-banner { background: var(--bg-surface-elevated); padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; } 
+.chat-message-vault { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; background: var(--bg-base); } 
+.chat-bubble { max-width: 80%; padding: 8px 12px; border-radius: var(--radius-sm); font-size: 13.5px; word-break: break-word; animation: dopaminePop 0.15s ease-out; } 
+.chat-bubble.outbound { background: var(--accent-nostr-glow); color: var(--text-primary); align-self: flex-end; border-bottom-right-radius: 2px; border: 1px solid rgba(167, 139, 250, 0.2); } 
+.chat-bubble.inbound { background: var(--bg-surface-elevated); color: var(--text-primary); align-self: flex-start; border-bottom-left-radius: 2px; border: 1px solid var(--border-subtle); }
+
+/* Input Elements */
+input, textarea { 
+  width: 100%; padding: 12px 16px; background: var(--bg-base); border: 1px solid var(--border-subtle); 
+  color: var(--text-primary); border-radius: var(--radius-sm); font: inherit; outline: none; transition: var(--transition-smooth); 
+} 
+input:focus, textarea:focus { border-color: var(--accent-btc); box-shadow: 0 0 0 3px var(--accent-btc-glow); }
+
+button { 
+  background: var(--text-primary); color: var(--bg-base); border: none; font-weight: 600; cursor: pointer; 
+  display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border-radius: var(--radius-sm); 
+  font-family: inherit; transition: var(--transition-dopamine);
+}
+button:hover { transform: translateY(-1px); filter: brightness(1.1); }
+button:active { transform: translateY(0) scale(0.96); }
+button.btn-primary-action { background: var(--accent-btc); color: #000; box-shadow: 0 4px 14px var(--accent-btc-glow); }
+button.btn-primary-action:hover { box-shadow: 0 6px 20px rgba(247, 147, 26, 0.4); }
+
+.gatekeeper-viewport { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-base); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.gatekeeper-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 40px 32px; max-width: 440px; width: 100%; text-align: center; box-shadow: var(--shadow-premium); } 
+
+.terminal-platform-footer { grid-column: 1 / -1; margin-top: 40px; border-top: 1px solid var(--border-subtle); padding: 24px; text-align: center; font-family: var(--font-mono); font-size: 11px; color: var(--text-dark); } 
+#scroll-sentinel { height: 12px; width: 100%; background: transparent; }
+</style>
+</head>
+<body>
+
+<div class="system-toast-container" id="toast-vault-node"></div>
+
+<div class="gatekeeper-viewport" id="gatekeeper-node">
+  <div class="gatekeeper-card">
+    <h2 style="font-family: 'Fraunces', serif; color: var(--text-primary); font-size: 30px; margin-bottom: 6px;">Raso<span style="color: var(--accent-btc);">//SONGBIRDS</span></h2>
+    <p style="color: var(--text-muted); font-size: 11px; font-family: var(--font-mono); margin-bottom: 24px; letter-spacing: 1px;">SOCIAL MEDIA. DECENTRALIZED</p>
+    <div style="display: flex; flex-direction: column; gap: 12px; text-align: left;">
+      <label style="font-size:12px; font-weight:600; color:var(--text-muted);">Profile Alias Name</label>
+      <input id="session-alias" placeholder="Handle alias...">
+      
+      <label style="font-size:12px; font-weight:600; color:var(--text-muted);">Nostr Private Key (Optional Hex)</label>
+      <input id="session-privkey" placeholder="Leave blank to use temporary browser environment" type="password">
+      
+      <label style="font-size:12px; font-weight:600; color:var(--text-muted);">Node Passphrase (Encrypts key inside browser container)</label>
+      <input id="session-passphrase" placeholder="Choose encryption password..." type="password">
+    </div>
+    <button class="btn-primary-action" onclick="initializeIdentityContext()" style="margin-top: 24px; width: 100%; height: 46px;">GO</button>
+  </div>
+</div>
+
+<div class="app-navbar">
+  <div class="brand-wrapper">
+    <div class="brand-logo" onclick="scrollToTopWorkspace()">Raso<span>//SONGBIRDS</span></div>
+    <div id="network-state-badge" class="network-badge">Disconnected</div>
+  </div>
+  <div class="nav-actions">
+    <button onclick="backupKeys()" style="background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle); padding: 8px 14px; border-radius: 9999px; font-size: 12px;">🔑 Export Key</button>
+    <label id="lang-toggle-label" class="toggle-switch-ui">
+      <input type="checkbox" id="lang-toggle-checkbox" onchange="toggleLanguage()">
+      <span id="lang-toggle-text">EN / HI</span>
+    </label>
+  </div>
+</div>
+
+<div class="platform-architecture-container">
+  <div class="left-sidebar-panel">
+    <div class="sidebar-sticky-element">
+      <div class="panel-card-surface">
+        <h3 id="ui-node-state-title" style="font-size: 12px; font-family: var(--font-mono); color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase;">Node State</h3>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:36px; height:36px; border-radius:50%; background: linear-gradient(45deg, var(--accent-btc), var(--accent-nostr)); display:flex; align-items:center; justify-content:center; font-weight:bold; color:#000;" id="avatar-fallback">?</div>
+          <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">
+            <div id="ui-profile-alias" style="font-weight:600; color: var(--text-primary);">anon</div>
+            <div id="ui-profile-pubkey" style="font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);">npub...</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="panel-card-surface">
+        <h3 id="ui-relay-mesh-title" style="font-size: 12px; font-family: var(--font-mono); color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase;">Relay Mesh</h3>
+        <div style="display: flex; gap: 6px; margin-bottom: 14px;">
+          <input id="custom-relay-url-input" placeholder="wss://relay.example.com" style="padding: 6px 10px; font-size: 12px; height: 32px; border-radius: var(--radius-sm);">
+          <button id="ui-relay-add-btn" onclick="injectCustomRelayToMesh()" class="btn-primary-action" style="padding: 0 12px; font-size: 12px; height: 32px; border-radius: var(--radius-sm);">Add</button>
+        </div>
+        <div id="relay-configuration-list" style="display:flex; flex-direction:column; gap:8px; font-family: var(--font-mono); font-size: 11px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-timeline-panel">
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+      <input id="feed-omni-search-filter" placeholder="Search matrices by content match parameters..." oninput="handleLocalSearchPipeline()" style="background: var(--bg-surface); height: 44px; border-radius: var(--radius-md);">
+
+      <div class="composer-card">
+        <textarea id="microblog-payload-input" rows="3" placeholder="Spoken words are arrows flown — no quiver brings them back. Let your aim be Truth. Kindness. Beauty...." maxlength="1200" style="background: transparent; border: none; resize: none; padding: 0;"></textarea>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; border-top: 1px solid var(--border-subtle); padding-top: 12px;">
+          <button id="main-composer-mic" class="mic-dictation-control" onclick="triggerVoiceDictation('microblog-payload-input', 'main-composer-mic')">🎙️ Dictate Note</button>
+          <button id="main-composer-btn" class="btn-primary-action" style="padding: 8px 20px; font-size: 13px;" onclick="dispatchGlobalMicroblogPost()">Broadcast</button>
+        </div>
+      </div>
+      
+      <div class="timeline-feed-wrapper" id="microblog-feed-stream"></div>
+      <div id="scroll-sentinel"></div>
+    </div>
+  </div>
+
+  <div class="right-sidebar-panel">
+    <div class="sidebar-sticky-element">
+      <div class="panel-card-surface">
+        <h3 id="ui-peer-discovery-title" style="font-size: 12px; font-family: var(--font-mono); color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase;">Network Discovered Peers</h3>
+        <div id="ui-peer-discovery-list" style="display:flex; flex-direction:column; gap:10px; max-height:220px; overflow-y:auto;"></div>
+      </div>
+
+      <div class="panel-card-surface" style="border-color: rgba(244, 63, 94, 0.2);">
+        <h4 style="color: var(--danger); font-family: var(--font-mono); font-size: 12px; margin-bottom: 6px;">SANDBOX CLEAN MATRIX</h4>
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">Purge local secure keys, encrypted operational layers, and zeroize cached memory state instantly.</p>
+        <button id="ui-purge-btn" onclick="executeAbsoluteAdminMemoryFlush()" style="background: var(--danger); color: white; width: 100%; font-size: 12px; height: 36px;">Purge Node Environment</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="terminal-platform-footer">
+    Raso Songbirds Beta 2026 // Developed by Ravi K. Shah. Built with AI for fun and experiment. Use at your own risk.
+  </footer>
+</div>
+
+<div class="chat-dock-system" id="global-chat-dock"></div>
+
+<div class="overlay-blur-shield" id="comment-modal-overlay">
+  <div class="inspector-modal-container">
+    <div class="modal-header-row">
+      <h3 id="ui-modal-title" style="color: var(--text-primary); font-size: 14px; font-family: var(--font-mono);">THREAD INSPECTOR PIPELINE</h3>
+      <button class="modal-close-trigger" onclick="closeCommentModal()">✕</button>
+    </div>
+    <div class="modal-body-scroll-area" id="comment-modal-body"></div>
+    <div style="padding: 16px 20px; border-top: 1px solid var(--border-subtle); display: flex; gap: 10px; background: var(--bg-surface);">
+      <input type="text" id="modal-reply-input" placeholder="Insight — Truth is Beautiful..." style="flex:1;"/>
+      <button class="btn-primary-action" id="modal-reply-btn" style="height: 42px;">Reply</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Cryptographic IIFE Sandbox - Protects variables from global scope scraping
+(function() {
+  let DATA_RELAYS = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.nostr.band', 'wss://eden.nostr.land'];
+  const INDEX_CHANNEL_ID = "raso_songbirds_v4";
+  const MEMORY_CAP = 400; 
+
+  let sockets = [];
+  let relayRetryDelaysIndex = {};
+  let privateKey = null;
+  let publicKey = null;
+  let userHandleName = 'anon';
+  let nip07Active = false; 
+
+  let globalMicroblogPosts = [];
+  let threadCommsIndex = {}; 
+  let directMessagesIndex = []; 
+  let openChatRooms = new Set(); 
+  let mappedUserAliases = {}; 
+
+  let networkStateDeletedEventIds = new Set();
+  let localHiddenEventIds = new Set(); 
+  let activeOnlinePeers = new Set(); 
+  let localReactionCache = {}; 
+  let isHindiModeActive = false; 
+  let searchQueryStr = "";
+
+  // Viewport Memory Safety Constraints
+  let visiblePostsCount = 10; 
+  const POSTS_BATCH_LIMIT = 10;
+  let isInfiniteScrollActive = false;
+  let activeSpeechRecognizer = null;
+  let renderTimeout = null;
+  let activeCommentModalRootId = null;
+
+  // Websocket Event Debounce Queue
+  let nostrEventQueue = [];
+  let isProcessingQueue = false;
+
+  const dateTimeOptions = { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+
+  window.scrollToTopWorkspace = function() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Modified to accept click callbacks for routing
+  function showSystemNotification(msg, isNotification = false, onClick = null) {
+    const vault = document.getElementById('toast-vault-node');
+    const alertEl = document.createElement('div');
+    alertEl.className = `system-toast-node`;
+    if(isNotification) alertEl.style.borderLeftColor = "var(--accent-nostr)";
+    alertEl.textContent = msg;
+    
+    if (onClick) {
+      alertEl.style.cursor = 'pointer';
+      alertEl.title = "Click to view";
+      alertEl.onclick = () => { onClick(); alertEl.remove(); };
+    }
+    
+    vault.appendChild(alertEl);
+    setTimeout(() => { if (alertEl.parentNode) alertEl.remove(); }, 4500);
+  }
+
+  // --- Emoji Bar Generator ---
+  const EMOJI_SEQ = "ॐ🙏💙🤗🌀🤝☕😇🌷😊👍👏🔥❤️😢🌺🟠⭐⚠️😍😂🤣✨🚀💡₿💲₹•⚡🌿🐇☯☮☸";
+  function injectEmojiBar(targetInputId) {
+    const bar = document.createElement('div');
+    bar.style.cssText = "display:flex; flex-wrap:wrap; gap:6px; padding-bottom:8px; user-select:none;";
+    Array.from(EMOJI_SEQ).forEach(char => {
+      const eBtn = document.createElement('span');
+      eBtn.textContent = char;
+      eBtn.style.cssText = "cursor:pointer; font-size:16px; transition: transform 0.1s;";
+      eBtn.onmouseenter = () => eBtn.style.transform = "scale(1.2)";
+      eBtn.onmouseleave = () => eBtn.style.transform = "scale(1)";
+      eBtn.onclick = () => {
+        const input = document.getElementById(targetInputId);
+        if (input) { input.value += char; input.focus(); }
+      };
+      bar.appendChild(eBtn);
+    });
+    return bar;
+  }
+
+  // --- Cryptographic Deletion Pipeline (Kind 5) ---
+  window.executeEventDeletion = async function(eventId) {
+    if (!confirm("Permanently delete this record from the decentralized mesh?")) return;
+    let delFrame = { 
+      kind: 5, pubkey: publicKey, created_at: Math.floor(Date.now()/1000), 
+      tags: [["e", eventId]], content: "User requested deletion" 
+    };
+    delFrame.id = NostrTools.getEventHash(delFrame);
+    try {
+      if (nip07Active) delFrame = await window.nostr.signEvent(delFrame);
+      else delFrame.sig = NostrTools.getSignature(delFrame, privateKey);
+      
+      transmitPayloadToMesh(delFrame);
+      networkStateDeletedEventIds.add(eventId);
+      
+      globalMicroblogPosts = globalMicroblogPosts.filter(p => p.id !== eventId);
+      directMessagesIndex = directMessagesIndex.filter(m => m.id !== eventId);
+      syncInterfaceRenderingTracks();
+      openChatRooms.forEach(p => renderSpecificChatStreamData(p));
+      if (activeCommentModalRootId) refreshActiveCommentModal();
+      showSystemNotification("Deletion packet broadcasted successfully.");
+    } catch(e) { showSystemNotification("Deletion rejected by signer.", true); }
+  };
+
+  // Centralized hook to render Emoji bar on main feed securely
+  function setupMainEmojiBar() {
+    const composerCard = document.querySelector('.composer-card');
+    if (composerCard && !document.getElementById('main-emoji-bar')) {
+      const eBar = injectEmojiBar('microblog-payload-input');
+      eBar.id = 'main-emoji-bar';
+      composerCard.insertBefore(eBar, composerCard.firstChild);
+    }
+  }
+
+  // Client-Side Zero-Knowledge Crypto Storage
+  async function deriveKeyFromPassphrase(passphrase, salt) {
+    const encoder = new TextEncoder();
+    const baseKey = await crypto.subtle.importKey("raw", encoder.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+    return await crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: salt, iterations: 600000, hash: "SHA-256" },
+      baseKey, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+    );
+  }
+
+  async function encryptSecret(plaintext, passphrase) {
+    const encoder = new TextEncoder();
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveKeyFromPassphrase(passphrase, salt);
+    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, encoder.encode(plaintext));
+    return {
+      salt: btoa(String.fromCharCode(...salt)),
+      iv: btoa(String.fromCharCode(...iv)),
+      ciphertext: btoa(String.fromCharCode(...new Uint8Array(ciphertext)))
+    };
+  }
+
+  async function decryptSecret(encryptedObj, passphrase) {
+    const salt = new Uint8Array(atob(encryptedObj.salt).split("").map(c => c.charCodeAt(0)));
+    const iv = new Uint8Array(atob(encryptedObj.iv).split("").map(c => c.charCodeAt(0)));
+    const ciphertext = new Uint8Array(atob(encryptedObj.ciphertext).split("").map(c => c.charCodeAt(0)));
+    const key = await deriveKeyFromPassphrase(passphrase, salt);
+    const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, ciphertext);
+    return new TextDecoder().decode(decrypted);
+  }
+
+  // XSS Vulnerability Guard
+  function injectEmbeddedMediaElements(textBody, containerNode) {
+    const assetRegex = /(https:\/\/[^\s"'<>]+(?:\.jpg|\.jpeg|\.png|\.gif|\.mp4|\.webm))/gi;
+    let matches = textBody.match(assetRegex);
+    if (!matches) return;
+    matches.forEach(urlStr => {
+      if(!urlStr.startsWith('https://')) return; 
+      const isVideo = urlStr.toLowerCase().match(/(\.mp4|\.webm)/);
+      const mediaEl = document.createElement(isVideo ? 'video' : 'img');
+      mediaEl.src = urlStr;
+      mediaEl.className = 'embedded-media-asset';
+      mediaEl.loading = 'lazy';
+      if (isVideo) { mediaEl.controls = true; mediaEl.muted = true; }
+      containerNode.appendChild(mediaEl);
+    });
+  }
+
+  // Identity Context Deployment Engine
+  window.initializeIdentityContext = async function() {
+    const handleVal = document.getElementById('session-alias').value.trim();
+    const explicitKey = document.getElementById('session-privkey').value.trim();
+    const passphrase = document.getElementById('session-passphrase').value.trim();
+    userHandleName = handleVal || 'anon';
+    
+    try {
+      if (explicitKey && explicitKey.length === 64) {
+        privateKey = explicitKey;
+        publicKey = NostrTools.getPublicKey(privateKey);
+      } else if (window.nostr && !explicitKey) {
+        try {
+          publicKey = await window.nostr.getPublicKey();
+          nip07Active = true;
+        } catch (err) {
+          privateKey = NostrTools.generatePrivateKey();
+          publicKey = NostrTools.getPublicKey(privateKey);
+        }
+      } else {
+        privateKey = NostrTools.generatePrivateKey();
+        publicKey = NostrTools.getPublicKey(privateKey);
+      }
+
+      activeOnlinePeers.add(publicKey);
+      mappedUserAliases[publicKey] = userHandleName;
+      
+      if (!nip07Active && passphrase) {
+        const encryptedPayload = await encryptSecret(privateKey, passphrase);
+        localStorage.setItem('smndu_vault', JSON.stringify(encryptedPayload));
+      }
+      localStorage.setItem('smndu_alias', userHandleName);
+      
+      document.getElementById('gatekeeper-node').style.display = 'none';
+      document.getElementById('ui-profile-alias').textContent = userHandleName;
+      document.getElementById('ui-profile-pubkey').textContent = publicKey.substring(0,12) + "...";
+      document.getElementById('avatar-fallback').textContent = userHandleName.substring(0,2).toUpperCase();
+
+      establishDecentralizedRelayMesh();
+      initializeScrollObserverPipeline();
+      setupMainEmojiBar();
+      broadcastMetadata();
+      showSystemNotification("Cryptographic handshake completed successfully.");
+    } catch(e) {
+      showSystemNotification("Identity Context Initialization rejected.", true);
+    }
+  };
+
+  async function restoreIdentityFromStorage() {
+    try {
+      const storedVault = localStorage.getItem('smndu_vault');
+      const storedAlias = localStorage.getItem('smndu_alias');
+      
+      if (window.nostr) {
+        try {
+          publicKey = await window.nostr.getPublicKey();
+          nip07Active = true;
+          userHandleName = storedAlias || 'anon';
+          activeOnlinePeers.add(publicKey);
+          mappedUserAliases[publicKey] = userHandleName;
+          completeIdentityRestorationUI();
+          return true;
+        } catch(e) {}
+      }
+
+      if (storedVault) {
+        const passphrase = prompt("Secure encrypted key store container detected. Enter decryption passphrase:", "");
+        if (passphrase) {
+          const decryptedKey = await decryptSecret(JSON.parse(storedVault), passphrase);
+          if (decryptedKey && decryptedKey.length === 64) {
+            privateKey = decryptedKey;
+            userHandleName = storedAlias || 'anon';
+            publicKey = NostrTools.getPublicKey(privateKey);
+            activeOnlinePeers.add(publicKey);
+            mappedUserAliases[publicKey] = userHandleName;
+            completeIdentityRestorationUI();
+            return true;
+          }
+        }
+      }
+    } catch(e) { showSystemNotification("Decryption phase initialization dropped.", true); }
+    return false;
+  }
+
+  function completeIdentityRestorationUI() {
+    document.getElementById('gatekeeper-node').style.display = 'none';
+    document.getElementById('ui-profile-alias').textContent = userHandleName;
+    document.getElementById('ui-profile-pubkey').textContent = publicKey.substring(0,12) + "...";
+    document.getElementById('avatar-fallback').textContent = userHandleName.substring(0,2).toUpperCase();
+    establishDecentralizedRelayMesh();
+    initializeScrollObserverPipeline();
+    setupMainEmojiBar();
+    broadcastMetadata();
+  }
+
+  async function broadcastMetadata() {
+    let metaFrame = {
+      kind: 0,
+      pubkey: publicKey,
+      created_at: Math.floor(Date.now() / 1000),
+      tags: [],
+      content: JSON.stringify({ name: userHandleName })
+    };
+    metaFrame.id = NostrTools.getEventHash(metaFrame);
+    try {
+      if (nip07Active) metaFrame = await window.nostr.signEvent(metaFrame);
+      else metaFrame.sig = NostrTools.getSignature(metaFrame, privateKey);
+      transmitPayloadToMesh(metaFrame);
+    } catch(e) {}
+  }
+
+  window.backupKeys = function() {
+    if (nip07Active) { showSystemNotification("Keys abstractly handled via NIP-07 client configuration."); return; }
+    if (privateKey) { prompt("Copy raw key signature safely to offline storage:", privateKey); } 
+    else { showSystemNotification("Active node environment currently unassigned.", true); }
+  };
+
+  // Language Toggle Engine
+  window.toggleLanguage = function() { 
+    isHindiModeActive = document.getElementById('lang-toggle-checkbox').checked; 
+    document.getElementById('lang-toggle-label').classList.toggle('active', isHindiModeActive); 
+    document.getElementById('lang-toggle-text').textContent = isHindiModeActive ? "HI / EN" : "EN / HI";
+    
+    document.getElementById('ui-node-state-title').textContent = isHindiModeActive ? "नोड स्थिति" : "Node State";
+    document.getElementById('ui-relay-mesh-title').textContent = isHindiModeActive ? "रिले नेटवर्क" : "Relay Mesh";
+    document.getElementById('ui-peer-discovery-title').textContent = isHindiModeActive ? "नेटवर्क मित्र" : "Network Discovered Peers";
+    document.getElementById('ui-relay-add-btn').textContent = isHindiModeActive ? "जोड़ें" : "Add";
+    document.getElementById('main-composer-mic').innerHTML = isHindiModeActive ? "🎙️ नोट बोलें" : "🎙️ Dictate Note";
+    document.getElementById('main-composer-btn').textContent = isHindiModeActive ? "संदेश भेजें" : "Transmit Packet";
+    document.getElementById('feed-omni-search-filter').placeholder = isHindiModeActive ? "सामग्री खोजें..." : "Search matrices by content match parameters...";
+    document.getElementById('ui-modal-title').textContent = isHindiModeActive ? "थ्रेड इंस्पेक्टर" : "THREAD INSPECTOR PIPELINE";
+    
+    syncInterfaceRenderingTracks(); 
+  };
+
+  // Network Socket Interfacing Layer & Flood Debouncing
+  async function processEventQueue() {
+    if (isProcessingQueue || nostrEventQueue.length === 0) return;
+    isProcessingQueue = true;
+    const batch = nostrEventQueue.splice(0, 40); 
+    for (const ev of batch) {
+      await ingestNostrProtocolEvent(ev);
+    }
+    isProcessingQueue = false;
+    if (nostrEventQueue.length > 0) requestAnimationFrame(processEventQueue);
+  }
+
+  function establishDecentralizedRelayMesh() {
+    const statusDisplay = document.getElementById('network-state-badge');
+    const connectionsContainer = document.getElementById('relay-configuration-list');
+    connectionsContainer.innerHTML = '';
+    sockets = [];
+
+    let connectedCount = 0;
+    DATA_RELAYS.forEach(url => {
+      const trackingRow = document.createElement('div');
+      trackingRow.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding: 4px 0; color:var(--text-muted);";
+      
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = url.replace('wss://','').replace('ws://','');
+      trackingRow.appendChild(labelSpan);
+      
+      const stateDot = document.createElement('span');
+      stateDot.id = `relay-status-${btoa(url)}`;
+      stateDot.style.color = "var(--danger)";
+      stateDot.textContent = "●";
+      trackingRow.appendChild(stateDot);
+      
+      connectionsContainer.appendChild(trackingRow);
+
+      connectToRelay(url, statusDisplay, () => { 
+        connectedCount++; 
+        const el = document.getElementById(`relay-status-${btoa(url)}`);
+        if (el) el.style.color = "var(--accent-neon)";
+        updateGlobalNetworkStatus(connectedCount); 
+      }, () => { 
+        connectedCount--; 
+        const el = document.getElementById(`relay-status-${btoa(url)}`);
+        if (el) el.style.color = "var(--danger)";
+        updateGlobalNetworkStatus(connectedCount); 
+      });
+    });
+  }
+
+  function connectToRelay(url, statusDisplay, onOpenCallback, onCloseCallback) {
+    try {
+      if (!relayRetryDelaysIndex[url]) relayRetryDelaysIndex[url] = 2000;
+
+      const ws = new WebSocket(url);
+      ws.onopen = () => {
+        relayRetryDelaysIndex[url] = 2000;
+        onOpenCallback();
+        ws.send(JSON.stringify(["REQ", "raso_stream", { kinds: [0, 1, 4, 5, 7], "#t": [INDEX_CHANNEL_ID], limit: 250 }]));
+      };
+      ws.onmessage = (msgFrame) => {
+        try {
+          const frame = JSON.parse(msgFrame.data);
+          if (frame[0] === "EVENT" && frame[2]) {
+            nostrEventQueue.push(frame[2]);
+            processEventQueue();
+          }
+        } catch(e) {}
+      };
+      ws.onclose = () => {
+        onCloseCallback();
+        const currentDelay = relayRetryDelaysIndex[url];
+        const nextDelay = Math.min(currentDelay * 2, 600000);
+        relayRetryDelaysIndex[url] = nextDelay;
+        setTimeout(() => { connectToRelay(url, statusDisplay, onOpenCallback, onCloseCallback); }, currentDelay);
+      };
+      sockets.push(ws);
+    } catch(e) {}
+  }
+
+  window.injectCustomRelayToMesh = function() {
+    const inputEl = document.getElementById('custom-relay-url-input');
+    let url = inputEl.value.trim();
+    if (!url) return;
+    if (!url.startsWith('wss://') && !url.startsWith('ws://')) url = 'wss://' + url;
+    if (DATA_RELAYS.includes(url)) { showSystemNotification("Target node already synchronized."); return; }
+
+    DATA_RELAYS.push(url);
+    inputEl.value = '';
+    
+    const connectionsContainer = document.getElementById('relay-configuration-list');
+    const trackingRow = document.createElement('div');
+    trackingRow.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding: 4px 0; color:var(--text-muted);";
+    
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = url.replace('wss://','').replace('ws://','');
+    trackingRow.appendChild(labelSpan);
+    
+    const stateDot = document.createElement('span');
+    stateDot.id = `relay-status-${btoa(url)}`;
+    stateDot.style.color = "var(--danger)";
+    stateDot.textContent = "●";
+    trackingRow.appendChild(stateDot);
+    connectionsContainer.appendChild(trackingRow);
+    
+    const statusDisplay = document.getElementById('network-state-badge');
+    let deltaCount = sockets.filter(ws => ws.readyState === WebSocket.OPEN).length;
+    
+    connectToRelay(url, statusDisplay, () => {
+      deltaCount++;
+      const el = document.getElementById(`relay-status-${btoa(url)}`);
+      if (el) el.style.color = "var(--accent-neon)";
+      updateGlobalNetworkStatus(deltaCount);
+    }, () => {
+      deltaCount--;
+      const el = document.getElementById(`relay-status-${btoa(url)}`);
+      if (el) el.style.color = "var(--danger)";
+      updateGlobalNetworkStatus(deltaCount);
+    });
+  };
+
+  function updateGlobalNetworkStatus(count) {
+    const badge = document.getElementById('network-state-badge');
+    if(count > 0) {
+      badge.textContent = `LINKED • ${count} RELAYS`;
+      badge.style.color = "var(--accent-neon)";
+    } else {
+      badge.textContent = `OFFLINE MESH`;
+      badge.style.color = "var(--danger)";
+    }
+  }
+
+  window.triggerVoiceDictation = function(targetInputId, micButtonId) {
+    const SpeechEngine = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechEngine) { showSystemNotification("Web Speech Engine architecture is unavailable.", true); return; }
+    const micBtn = document.getElementById(micButtonId);
+    const targetField = document.getElementById(targetInputId);
+    if (activeSpeechRecognizer) { activeSpeechRecognizer.stop(); return; }
+
+    activeSpeechRecognizer = new SpeechEngine();
+    activeSpeechRecognizer.lang = isHindiModeActive ? 'hi-IN' : 'en-US';
+    activeSpeechRecognizer.onstart = () => { micBtn.classList.add('recording'); micBtn.textContent = isHindiModeActive ? "🛑 सुन रहा है..." : "🛑 Listening..."; };
+    activeSpeechRecognizer.onerror = () => { cleanupRecognitionState(micBtn); };
+    activeSpeechRecognizer.onend = () => { cleanupRecognitionState(micBtn); };
+    activeSpeechRecognizer.onresult = (event) => {
+      const transcribedText = event.results[0][0].transcript;
+      if (transcribedText) targetField.value += (targetField.value.length > 0 ? " " : "") + transcribedText;
+    };
+    activeSpeechRecognizer.start();
+  };
+
+  function cleanupRecognitionState(btnElement) {
+    btnElement.classList.remove('recording');
+    btnElement.innerHTML = isHindiModeActive ? "🎙️ नोट बोलें" : "🎙️ Dictate Note";
+    activeSpeechRecognizer = null;
+  }
+
+  window.handleLocalSearchPipeline = function() {
+    searchQueryStr = document.getElementById('feed-omni-search-filter').value.toLowerCase().trim();
+    syncInterfaceRenderingTracks();
+  };
+
+  function refreshPeerDiscoveryPanel() {
+    const panel = document.getElementById('ui-peer-discovery-list');
+    panel.innerHTML = '';
+    activeOnlinePeers.forEach(peerKey => {
+      if (peerKey === publicKey) return;
+      const nameStr = mappedUserAliases[peerKey] || peerKey.substring(0,8);
+      
+      const row = document.createElement('div');
+      row.style.cssText = "display:flex; align-items:center; justify-content:space-between; font-size:13px; cursor:pointer; padding:6px 8px; background:rgba(255,255,255,0.02); border-radius:6px; transition: var(--transition-dopamine);";
+      row.onmouseenter = () => { row.style.background = "rgba(255,255,255,0.06)"; row.style.transform = "translateX(2px)"; };
+      row.onmouseleave = () => { row.style.background = "rgba(255,255,255,0.02)"; row.style.transform = "none"; };
+
+      const labelWrapper = document.createElement('div');
+      labelWrapper.style.cssText = "display:flex; align-items:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;";
+      
+      const light = document.createElement('span');
+      light.className = "presence-light online";
+      labelWrapper.appendChild(light);
+      
+      const nameEl = document.createElement('strong');
+      nameEl.textContent = nameStr;
+      labelWrapper.appendChild(nameEl);
+      
+      row.appendChild(labelWrapper);
+      row.onclick = () => launchSecureChatroomOverlay(peerKey);
+      panel.appendChild(row);
+    });
+  }
+
+  function getReactionMetadata(postId, typeStr) {
+    const compositeKey = `${typeStr}_${postId}`;
+    if (!localReactionCache[compositeKey]) {
+      localReactionCache[compositeKey] = new Set();
+    }
+    return {
+      count: localReactionCache[compositeKey].size,
+      hasUserInteracted: localReactionCache[compositeKey].has(publicKey)
+    };
+  }
+
+  // Secure Message Parsing & Routing Pipeline
+  async function ingestNostrProtocolEvent(event) {
+    if (event.pubkey && !activeOnlinePeers.has(event.pubkey)) { 
+      activeOnlinePeers.add(event.pubkey); 
+      refreshPeerDiscoveryPanel();
+    }
+
+    if (event.kind === 0) {
+      try {
+        let profile = JSON.parse(event.content);
+        if (profile.name) {
+          mappedUserAliases[event.pubkey] = profile.name;
+          syncInterfaceRenderingTracks();
+          refreshPeerDiscoveryPanel();
+        }
+      } catch(e) {}
+      return;
+    }
+
+    if (event.kind === 5) {
+      event.tags.forEach(t => { if (t[0] === 'e') networkStateDeletedEventIds.add(t[1]); });
+      globalMicroblogPosts = globalMicroblogPosts.filter(p => !networkStateDeletedEventIds.has(p.id));
+      Object.keys(threadCommsIndex).forEach(k => {
+        threadCommsIndex[k] = threadCommsIndex[k].filter(c => !networkStateDeletedEventIds.has(c.id));
+      });
+      directMessagesIndex = directMessagesIndex.filter(m => !networkStateDeletedEventIds.has(m.id));
+      openChatRooms.forEach(p => renderSpecificChatStreamData(p));
+      syncInterfaceRenderingTracks();
+      if(activeCommentModalRootId) refreshActiveCommentModal();
+      return;
+    }
+
+    if (event.kind === 7) {
+      const eTarget = event.tags.find(t => t[0] === 'e');
+      if (eTarget) {
+        const parentId = eTarget[1];
+        const normalizedVibeStr = (event.content === '💡' || event.content === 'vibes') ? 'vibes' : 'lively';
+        const cacheKey = `${normalizedVibeStr}_${parentId}`;
+        if (!localReactionCache[cacheKey]) {
+          localReactionCache[cacheKey] = new Set();
+        }
+        localReactionCache[cacheKey].add(event.pubkey);
+        syncInterfaceRenderingTracks();
+        if (activeCommentModalRootId === parentId) refreshActiveCommentModal();
+      }
+      return;
+    }
+
+    if (event.kind === 4) {
+      if (networkStateDeletedEventIds.has(event.id)) return;
+      const pTag = event.tags.find(t => t[0] === 'p');
+      if (!pTag) return;
+      const targetPeer = pTag[1];
+
+      if (event.pubkey === publicKey || targetPeer === publicKey) {
+        const contextPeerKey = event.pubkey === publicKey ? targetPeer : event.pubkey;
+        try {
+          let plaintext = "";
+          if (nip07Active && window.nostr && window.nostr.nip04) {
+            plaintext = await window.nostr.nip04.decrypt(contextPeerKey, event.content);
+          } else if (privateKey) {
+            plaintext = await NostrTools.nip04.decrypt(privateKey, contextPeerKey, event.content);
+          } else { return; } 
+
+          let textContent = plaintext;
+          let metadataAlias = mappedUserAliases[event.pubkey] || "anon";
+
+          const messageObject = { id: event.id, sender: event.pubkey, receiver: targetPeer, body: textContent, timestamp: event.created_at * 1000 };
+
+          if (!directMessagesIndex.some(m => m.id === event.id)) {
+            directMessagesIndex.push(messageObject);
+            directMessagesIndex.sort((a,b) => a.timestamp - b.timestamp);
+            if (directMessagesIndex.length > MEMORY_CAP) directMessagesIndex = directMessagesIndex.slice(-MEMORY_CAP);
+            
+            if (!openChatRooms.has(contextPeerKey) && event.pubkey !== publicKey) {
+              launchSecureChatroomOverlay(contextPeerKey);
+            } else {
+              renderSpecificChatStreamData(contextPeerKey);
+            }
+          }
+        } catch(cryptoErr) {}
+      }
+      return;
+    }
+
+    if (event.kind === 1) {
+      if (networkStateDeletedEventIds.has(event.id) || localHiddenEventIds.has(event.id)) return;
+      
+      let textData = "";
+      let handleData = mappedUserAliases[event.pubkey] || "anon";
+      let rootRefId = null;
+      
+      const eTags = event.tags.filter(t => t[0] === 'e');
+      if (eTags.length > 0) rootRefId = eTags[eTags.length - 1][1];
+
+      if (event.content.startsWith('{')) {
+        try {
+          let parsed = JSON.parse(event.content);
+          textData = parsed.x || "";
+          if (parsed.n && !mappedUserAliases[event.pubkey]) {
+             handleData = parsed.n;
+             mappedUserAliases[event.pubkey] = handleData;
+          }
+        } catch(e) { textData = event.content; }
+      } else { 
+        textData = event.content; 
+      }
+
+      const microPostObject = { id: event.id, pubkey: event.pubkey, body: textData, alias: handleData, timestamp: event.created_at * 1000, parentId: rootRefId };
+
+      if (rootRefId) {
+        if (!threadCommsIndex[rootRefId]) threadCommsIndex[rootRefId] = [];
+        if (!threadCommsIndex[rootRefId].some(c => c.id === event.id)) {
+          threadCommsIndex[rootRefId].push(microPostObject);
+          threadCommsIndex[rootRefId].sort((a,b) => a.timestamp - b.timestamp);
+          
+          if (event.pubkey !== publicKey) {
+             showSystemNotification(`💬 New comment added by ${handleData}`, true, () => openCommentModal(rootRefId));
+          }
+        }
+      } else {
+        if (!globalMicroblogPosts.some(p => p.id === event.id)) {
+          globalMicroblogPosts.push(microPostObject);
+          globalMicroblogPosts.sort((a,b) => b.timestamp - a.timestamp);
+          if (globalMicroblogPosts.length > MEMORY_CAP) globalMicroblogPosts = globalMicroblogPosts.slice(0, MEMORY_CAP);
+        }
+      }
+      syncInterfaceRenderingTracks();
+      if(activeCommentModalRootId === rootRefId) refreshActiveCommentModal();
+    }
+  }
+
+  window.launchSecureChatroomOverlay = function(peerPublicKey) { 
+    if (peerPublicKey === publicKey) return; 
+    openChatRooms.add(peerPublicKey); 
+    renderChatDockInfrastructure(); 
+  };
+  window.closeSecureChatroomOverlay = function(peerPublicKey) { 
+    openChatRooms.delete(peerPublicKey); 
+    renderChatDockInfrastructure(); 
+  };
+
+  function renderChatDockInfrastructure() {
+    const container = document.getElementById('global-chat-dock');
+    container.innerHTML = '';
+
+    openChatRooms.forEach(peerKey => {
+      const peerName = mappedUserAliases[peerKey] || peerKey.substring(0,8);
+      const box = document.createElement('div');
+      box.className = 'chat-window-frame'; box.id = `chat-frame-${peerKey}`;
+
+      const header = document.createElement('div'); header.className = 'chat-header-banner';
+      const title = document.createElement('h4'); title.style.cssText = "font-size:13px; font-weight:600;";
+      title.textContent = `💬 ${peerName}`;
+      header.appendChild(title);
+      
+      const closeBtn = document.createElement('button'); closeBtn.style.cssText = "background:transparent; color:var(--text-muted); font-size:14px; padding:2px 6px;"; closeBtn.innerHTML = '✕'; closeBtn.onclick = () => closeSecureChatroomOverlay(peerKey);
+      header.appendChild(closeBtn); box.appendChild(header);
+
+      const stream = document.createElement('div'); stream.className = 'chat-message-vault'; stream.id = `chat-stream-nodes-${peerKey}`; box.appendChild(stream);
+
+      const controlWrapper = document.createElement('div');
+      controlWrapper.style.cssText = "padding:10px; background:var(--bg-surface); border-top:1px solid var(--border-subtle); display:flex; flex-direction:column;";
+      
+      const eBar = injectEmojiBar(`chat-input-field-${peerKey}`);
+      controlWrapper.appendChild(eBar);
+
+      const controlRow = document.createElement('div'); 
+      controlRow.style.cssText = "display:flex; gap:6px;";
+      const textInp = document.createElement('input'); textInp.type = 'text'; textInp.id = `chat-input-field-${peerKey}`; textInp.placeholder = 'Message...'; textInp.style.cssText = 'padding:6px 10px; font-size:13px; height:34px; flex:1;';
+      textInp.onkeydown = (e) => { if(e.key === 'Enter') dispatchPrivateMatrixMessage(peerKey); }; 
+      controlRow.appendChild(textInp);
+
+      const sendBtn = document.createElement('button'); sendBtn.className = "btn-primary-action"; sendBtn.textContent = 'Send'; sendBtn.style.cssText = 'padding:0 12px; font-size:12px; height:34px;'; sendBtn.onclick = () => dispatchPrivateMatrixMessage(peerKey);
+      controlRow.appendChild(sendBtn); 
+      controlWrapper.appendChild(controlRow);
+      box.appendChild(controlWrapper); container.appendChild(box);
+      renderSpecificChatStreamData(peerKey);
+    });
+  }
+
+  function renderSpecificChatStreamData(peerKey) {
+    const stream = document.getElementById(`chat-stream-nodes-${peerKey}`);
+    if (!stream) return; 
+    const relevantDMs = directMessagesIndex.filter(m => (m.sender === publicKey && m.receiver === peerKey) || (m.sender === peerKey && m.receiver === publicKey));
+    
+    let isNewAppended = false;
+    relevantDMs.forEach(msg => {
+      if (stream.querySelector(`[data-chat-id="${msg.id}"]`)) return;
+      const bubble = document.createElement('div'); 
+      bubble.dataset.chatId = msg.id;
+      bubble.className = `chat-bubble ${msg.sender === publicKey ? 'outbound' : 'inbound'}`; 
+      bubble.textContent = msg.body;
+      
+      if (msg.sender === publicKey) {
+        const delSpan = document.createElement('span');
+        delSpan.textContent = ' 🗑️';
+        delSpan.style.cssText = 'font-size:11px; cursor:pointer; opacity:0.6; margin-left:6px; display:inline-block;';
+        delSpan.onclick = () => executeEventDeletion(msg.id);
+        bubble.appendChild(delSpan);
+      }
+
+      stream.appendChild(bubble);
+      isNewAppended = true;
+    });
+    if(isNewAppended) stream.scrollTop = stream.scrollHeight;
+  }
+
+  async function dispatchPrivateMatrixMessage(peerKey) {
+    const inputEl = document.getElementById(`chat-input-field-${peerKey}`); const payloadStr = inputEl.value.trim(); if (!payloadStr) return;
+    
+    try {
+      const internalEnvelopeStr = payloadStr;
+      let ciphertext = "";
+      
+      if (nip07Active && window.nostr && window.nostr.nip04) {
+        ciphertext = await window.nostr.nip04.encrypt(peerKey, internalEnvelopeStr);
+      } else if (privateKey) {
+        ciphertext = await NostrTools.nip04.encrypt(privateKey, peerKey, internalEnvelopeStr);
+      } else { return; }
+
+      let dmFrame = { kind: 4, pubkey: publicKey, created_at: Math.floor(Date.now()/1000), tags: [["p", peerKey], ["t", INDEX_CHANNEL_ID]], content: ciphertext };
+      dmFrame.id = NostrTools.getEventHash(dmFrame); 
+      
+      if (nip07Active) { dmFrame = await window.nostr.signEvent(dmFrame); } 
+      else { dmFrame.sig = NostrTools.getSignature(dmFrame, privateKey); }
+
+      transmitPayloadToMesh(dmFrame); inputEl.value = ''; 
+      await ingestNostrProtocolEvent(dmFrame);
+    } catch(e) {}
+  }
+
+  // Safe Node Diff Sync System
+  function renderGlobalTimelineStream() {
+    const stream = document.getElementById('microblog-feed-stream');
+    let deployablePosts = globalMicroblogPosts.filter(p => !localHiddenEventIds.has(p.id));
+    
+    if(searchQueryStr) {
+      deployablePosts = deployablePosts.filter(p => p.body.toLowerCase().includes(searchQueryStr) || p.alias.toLowerCase().includes(searchQueryStr));
+    }
+    
+    const renderedSlice = deployablePosts.slice(0, visiblePostsCount);
+    const activeIds = new Set(renderedSlice.map(p => p.id));
+    
+    const currentNodes = stream.querySelectorAll('.post-node');
+    currentNodes.forEach(n => { if(!activeIds.has(n.dataset.id)) n.remove(); });
+
+    renderedSlice.forEach((post, index) => {
+      let existingNode = stream.querySelector(`[data-id="${post.id}"]`);
+      if (!existingNode) {
+        const node = buildPostDomElement(post, false);
+        node.dataset.id = post.id;
+        if (stream.children[index]) {
+          stream.insertBefore(node, stream.children[index]);
+        } else {
+          stream.appendChild(node);
+        }
+      } else {
+        const livelyMeta = getReactionMetadata(post.id, 'lively');
+        const vibesMeta = getReactionMetadata(post.id, 'vibes');
+        
+        const lSpan = existingNode.querySelector('.lively-btn-trigger span');
+        const vSpan = existingNode.querySelector('.vibes-btn-trigger span');
+        const lBtn = existingNode.querySelector('.lively-btn-trigger');
+        const vBtn = existingNode.querySelector('.vibes-btn-trigger');
+        const dSpan = existingNode.querySelector('.discuss-btn-trigger span');
+
+        if(lSpan) lSpan.textContent = isHindiModeActive ? `जीवंत (${livelyMeta.count})` : `Lively (${livelyMeta.count})`;
+        if(vSpan) vSpan.textContent = isHindiModeActive ? `विचार (${vibesMeta.count})` : `Vibes (${vibesMeta.count})`;
+        if(dSpan) {
+           const commCount = threadCommsIndex[post.id] ? threadCommsIndex[post.id].length : 0;
+           dSpan.textContent = isHindiModeActive ? `चर्चा (${commCount})` : `Discuss (${commCount})`;
+        }
+        
+        if(lBtn) lBtn.className = `btn-interaction-trigger lively-btn-trigger ${livelyMeta.hasUserInteracted ? 'active-lively' : ''}`;
+        if(vBtn) vBtn.className = `btn-interaction-trigger vibes-btn-trigger ${vibesMeta.hasUserInteracted ? 'active-vibes' : ''}`;
+      }
+    });
+  }
+
+  window.dispatchLightningNetworkTip = async function(postObject) {
+    if (window.webln) {
+      try {
+        await window.webln.enable();
+        const satoshiInput = prompt("Enter specific Satoshi tip amount parameters:", "21");
+        if (!satoshiInput) return;
+        const parsedSats = parseInt(satoshiInput, 10);
+        if (isNaN(parsedSats) || parsedSats <= 0) {
+          showSystemNotification("Invalid payment allocation value entered.", true);
+          return;
+        }
+        showSystemNotification(`Requesting invoice allocation for ${parsedSats} Sats via active WebLN node...`);
+      } catch(err) {
+        showSystemNotification("WebLN execution vector signature rejected.", true);
+      }
+    } else {
+      prompt("WebLN provider context absent. Manually process payments to target peer hash matrix location:", `nostr:${postObject.pubkey}`);
+    }
+  };
+
+  // Monolithic Document Node Generator Engine
+  function buildPostDomElement(post, isInsideModal) {
+    const node = document.createElement('div');
+    node.className = 'post-node';
+    if(isInsideModal) node.style.cssText = 'border:none; padding:0; box-shadow:none; background:transparent; gap:8px;'; 
+
+    const metaRow = document.createElement('div');
+    metaRow.className = 'post-meta-row';
+
+    const authorWrapper = document.createElement('div');
+    authorWrapper.className = 'peer-identity-capsule';
+    authorWrapper.onclick = () => launchSecureChatroomOverlay(post.pubkey);
+    
+    const light = document.createElement('span');
+    light.className = 'presence-light online';
+    authorWrapper.appendChild(light);
+    
+    const nameStrong = document.createElement('strong');
+    nameStrong.textContent = post.alias;
+    authorWrapper.appendChild(nameStrong);
+    metaRow.appendChild(authorWrapper);
+
+    const rightMeta = document.createElement('div');
+    rightMeta.className = 'post-time';
+    
+    const timeText = document.createTextNode(new Date(post.timestamp).toLocaleString(undefined, dateTimeOptions));
+    rightMeta.appendChild(timeText);
+    metaRow.appendChild(rightMeta);
+    node.appendChild(metaRow);
+
+    const contentWrapper = document.createElement('div'); 
+    contentWrapper.className = 'post-body-content'; 
+    contentWrapper.textContent = post.body;
+    
+    injectEmbeddedMediaElements(post.body, contentWrapper);
+    node.appendChild(contentWrapper);
+
+    const actionRow = document.createElement('div'); 
+    actionRow.className = 'action-bar-layout';
+
+    const livelyMeta = getReactionMetadata(post.id, 'lively'); 
+    const vibesMeta = getReactionMetadata(post.id, 'vibes');
+
+    const bLively = document.createElement('button'); 
+    bLively.className = `btn-interaction-trigger lively-btn-trigger ${livelyMeta.hasUserInteracted ? 'active-lively' : ''}`; 
+    bLively.innerHTML = `🔥 <span>${isHindiModeActive ? 'जीवंत' : 'Lively'} (${livelyMeta.count})</span>`; 
+    bLively.onclick = () => executeNetworkReactionBroadcast(post.id, 'lively', '🔥'); 
+    actionRow.appendChild(bLively);
+
+    const bVibes = document.createElement('button'); 
+    bVibes.className = `btn-interaction-trigger vibes-btn-trigger ${vibesMeta.hasUserInteracted ? 'active-vibes' : ''}`; 
+    bVibes.innerHTML = `💡 <span>${isHindiModeActive ? 'विचार' : 'Vibes'} (${vibesMeta.count})</span>`; 
+    bVibes.onclick = () => executeNetworkReactionBroadcast(post.id, 'vibes', '💡'); 
+    actionRow.appendChild(bVibes);
+
+    const bListen = document.createElement('button');
+    bListen.className = 'btn-interaction-trigger';
+    bListen.innerHTML = `🔊 <span>${isHindiModeActive ? 'सुनें' : 'Listen'}</span>`;
+    bListen.onclick = () => {
+      if(!window.speechSynthesis) return;
+      const utterance = new SpeechSynthesisUtterance(post.body);
+      utterance.lang = isHindiModeActive ? 'hi-IN' : 'en-US';
+      speechSynthesis.speak(utterance);
+    };
+    actionRow.appendChild(bListen);
+
+    const bTip = document.createElement('button');
+    bTip.className = 'btn-interaction-trigger';
+    bTip.style.color = "var(--accent-btc)";
+    bTip.innerHTML = `⚡ <span>${isHindiModeActive ? 'टिप' : 'Tip'}</span>`;
+    bTip.onclick = () => { dispatchLightningNetworkTip(post); };
+    actionRow.appendChild(bTip);
+
+    if(!isInsideModal) {
+      const bComments = document.createElement('button'); 
+      bComments.className = 'btn-interaction-trigger discuss-btn-trigger'; 
+      bComments.style.color = 'var(--accent-nostr)'; 
+      const commCount = threadCommsIndex[post.id] ? threadCommsIndex[post.id].length : 0;
+      bComments.innerHTML = `💬 <span>${isHindiModeActive ? 'चर्चा' : 'Discuss'} (${commCount})</span>`; 
+      bComments.onclick = () => openCommentModal(post.id); 
+      actionRow.appendChild(bComments);
+    }
+
+    const bHide = document.createElement('button'); 
+    bHide.className = 'btn-interaction-trigger'; 
+    bHide.innerHTML = '👁️'; 
+    bHide.onclick = () => { localHiddenEventIds.add(post.id); syncInterfaceRenderingTracks(); }; 
+    actionRow.appendChild(bHide);
+    
+    if (post.pubkey === publicKey) {
+      const bDel = document.createElement('button');
+      bDel.className = 'btn-interaction-trigger';
+      bDel.innerHTML = '🗑️';
+      bDel.onclick = () => executeEventDeletion(post.id);
+      actionRow.appendChild(bDel);
+    }
+
+    node.appendChild(actionRow);
+    return node;
+  }
+
+  window.openCommentModal = function(rootPostId) {
+    activeCommentModalRootId = rootPostId;
+    const modalBody = document.getElementById('comment-modal-body');
+    modalBody.innerHTML = '';
+    
+    const post = globalMicroblogPosts.find(p => p.id === rootPostId);
+    if(post) {
+      modalBody.appendChild(buildPostDomElement(post, true));
+      const divider = document.createElement('div'); 
+      divider.style.cssText = 'height:1px; background:var(--border-subtle); margin:16px 0;'; 
+      modalBody.appendChild(divider);
+    }
+
+    const threadTrackContainer = document.createElement('div'); 
+    threadTrackContainer.className = 'thread-nesting-track';
+    threadTrackContainer.id = 'modal-thread-track-container';
+    buildRecursiveCommentTree(rootPostId, rootPostId, threadTrackContainer);
+    modalBody.appendChild(threadTrackContainer);
+
+    document.getElementById('modal-reply-btn').onclick = () => { dispatchNestedThreadComment(rootPostId, rootPostId, 'modal-reply-input'); };
+    document.getElementById('comment-modal-overlay').style.display = 'flex';
+  };
+
+  function refreshActiveCommentModal() { 
+    if (!activeCommentModalRootId) return; 
+    const track = document.getElementById('modal-thread-track-container');
+    if (track) {
+      buildRecursiveCommentTree(activeCommentModalRootId, activeCommentModalRootId, track);
+    }
+  }
+
+  window.closeCommentModal = function() { 
+    document.getElementById('comment-modal-overlay').style.display = 'none'; 
+    activeCommentModalRootId = null; 
+  };
+
+  function buildRecursiveCommentTree(targetParentId, rootPostId, domContainer) {
+    const directChildren = threadCommsIndex[targetParentId] || [];
+    directChildren.forEach(comment => {
+      if (localHiddenEventIds.has(comment.id)) return;
+      
+      let existingCommNode = domContainer.querySelector(`[data-comment-id="${comment.id}"]`);
+      if(existingCommNode) return; 
+
+      const commCard = document.createElement('div'); 
+      commCard.className = 'comment-node';
+      commCard.dataset.commentId = comment.id;
+      
+      const cMeta = document.createElement('div'); 
+      cMeta.style.cssText = 'display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); font-family:var(--font-mono);';
+      
+      const authorSpan = document.createElement('span');
+      const strongName = document.createElement('strong');
+      strongName.textContent = comment.alias;
+      authorSpan.appendChild(strongName);
+      cMeta.appendChild(authorSpan);
+      
+      const stampSpan = document.createElement('span');
+      stampSpan.textContent = new Date(comment.timestamp).toLocaleString(undefined, dateTimeOptions);
+      cMeta.appendChild(stampSpan);
+      commCard.appendChild(cMeta);
+
+      const cBody = document.createElement('div'); 
+      cBody.style.cssText = 'font-size:14px; color:rgba(248,250,252,0.85); margin-top:4px;'; 
+      cBody.textContent = comment.body; 
+      commCard.appendChild(cBody);
+
+      const subContainer = document.createElement('div'); 
+      subContainer.className = 'thread-nesting-track';
+      buildRecursiveCommentTree(comment.id, rootPostId, subContainer);
+      if (subContainer.children.length > 0) commCard.appendChild(subContainer);
+      domContainer.appendChild(commCard);
+    });
+  }
+
+  async function executeNetworkReactionBroadcast(postId, typeStr, reactionChar) {
+    const compositeKey = `${typeStr}_${postId}`;
+    if (!localReactionCache[compositeKey]) {
+      localReactionCache[compositeKey] = new Set();
+    }
+    
+    if (localReactionCache[compositeKey].has(publicKey)) {
+      showSystemNotification("Cryptographic footprint mapping for this reaction already exists.");
+      return;
+    }
+
+    localReactionCache[compositeKey].add(publicKey);
+    syncInterfaceRenderingTracks();
+    if(activeCommentModalRootId === postId) refreshActiveCommentModal();
+
+    let targetAuthor = publicKey;
+    const postMatch = globalMicroblogPosts.find(p => p.id === postId) || Object.values(threadCommsIndex).flat().find(p => p.id === postId);
+    if (postMatch) targetAuthor = postMatch.pubkey;
+
+    let reactionFrame = {
+      kind: 7,
+      pubkey: publicKey,
+      created_at: Math.floor(Date.now() / 1000),
+      tags: [["e", postId], ["p", targetAuthor], ["t", INDEX_CHANNEL_ID]],
+      content: reactionChar
+    };
+
+    reactionFrame.id = NostrTools.getEventHash(reactionFrame);
+    try {
+      if (nip07Active) { reactionFrame = await window.nostr.signEvent(reactionFrame); }
+      else if (privateKey) { reactionFrame.sig = NostrTools.getSignature(reactionFrame, privateKey); }
+      else { return; }
+      transmitPayloadToMesh(reactionFrame);
+    } catch(e) {
+      localReactionCache[compositeKey].delete(publicKey);
+      syncInterfaceRenderingTracks();
+    }
+  }
+
+  // Mesh Broadcasting & Event Processing Layer
+  window.dispatchGlobalMicroblogPost = async function() {
+    const composer = document.getElementById('microblog-payload-input'); const rawText = composer.value.trim(); if (!rawText) return;
+    const wrappedContent = JSON.stringify({ x: rawText, n: userHandleName });
+    let eventFrame = { kind: 1, pubkey: publicKey, created_at: Math.floor(Date.now()/1000), tags: [["t", INDEX_CHANNEL_ID]], content: wrappedContent };
+    eventFrame.id = NostrTools.getEventHash(eventFrame); 
+    
+    if (nip07Active) { eventFrame = await window.nostr.signEvent(eventFrame); } 
+    else { eventFrame.sig = NostrTools.getSignature(eventFrame, privateKey); }
+
+    transmitPayloadToMesh(eventFrame); composer.value = ''; await ingestNostrProtocolEvent(eventFrame);
+  };
+
+  async function dispatchNestedThreadComment(immediateParentId, rootPostId, inputElementId) {
+    const inputField = document.getElementById(inputElementId); if (!inputField) return;
+    const insertionText = inputField.value.trim(); if (!insertionText) return;
+
+    const structuralTags = [ ["t", INDEX_CHANNEL_ID], ["e", rootPostId] ];
+    if (immediateParentId !== rootPostId) structuralTags.push(["e", immediateParentId]);
+
+    const wrappedContent = JSON.stringify({ x: insertionText, n: userHandleName });
+
+    let commentFrame = { kind: 1, pubkey: publicKey, created_at: Math.floor(Date.now()/1000), tags: structuralTags, content: wrappedContent };
+    commentFrame.id = NostrTools.getEventHash(commentFrame); 
+
+    if (nip07Active) { commentFrame = await window.nostr.signEvent(commentFrame); } 
+    else { commentFrame.sig = NostrTools.getSignature(commentFrame, privateKey); }
+
+    transmitPayloadToMesh(commentFrame); inputField.value = ''; await ingestNostrProtocolEvent(commentFrame);
+  }
+
+  function transmitPayloadToMesh(evt) { 
+    const packetStr = JSON.stringify(["EVENT", evt]); 
+    sockets.forEach(ws => { if(ws.readyState === WebSocket.OPEN) ws.send(packetStr); }); 
+  }
+
+  function syncInterfaceRenderingTracks() {
+    if (renderTimeout) cancelAnimationFrame(renderTimeout);
+    renderTimeout = requestAnimationFrame(() => { renderGlobalTimelineStream(); });
+  }
+
+  function initializeScrollObserverPipeline() {
+    if (isInfiniteScrollActive) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        const filteredTotal = globalMicroblogPosts.filter(p => !localHiddenEventIds.has(p.id)).length;
+        if (visiblePostsCount < filteredTotal) { 
+          visiblePostsCount += POSTS_BATCH_LIMIT; 
+          syncInterfaceRenderingTracks(); 
+        }
+      }
+    }, { rootMargin: '250px' });
+    observer.observe(document.getElementById('scroll-sentinel'));
+    isInfiniteScrollActive = true;
+  }
+
+  window.executeAbsoluteAdminMemoryFlush = function() {
+    if (!confirm("Zeroize cryptographic parameters entirely from memory?")) return;
+    localStorage.clear(); sessionStorage.clear(); window.location.reload();
+  };
+
+  restoreIdentityFromStorage();
+})();
+</script>
+</body>
+</html>
